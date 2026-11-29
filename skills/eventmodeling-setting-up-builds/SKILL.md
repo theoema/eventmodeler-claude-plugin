@@ -52,7 +52,22 @@ Write it at the repo root and commit it. Every key but `modelId` is optional; as
 
 ## Step 4 — Plan and build
 
-Commit the setup. Slices are built when someone sets them to planned on the board (or with `update_slice`); `eventmodeling-building-slices` then builds them.
+Commit the setup. Slices are built when someone sets them to planned on the board (or with `update_slice`): by an agent following `eventmodeling-building-slices`, or with auto-build.
+
+## Auto-build (optional): build each slice as soon as it is planned
+
+With auto-build on, EventModeler sends one webhook per planned slice to a receiver you run, at most a set number at a time, and sends it again if no one claims the slice within a few minutes. The receiver starts an agent in this repo that follows `eventmodeling-building-a-slice`. Nothing waits or polls while nothing is planned, so it suits an always-on machine (a home server, a VPS) that builds while your laptop is closed.
+
+1. **The receiver.** Anything that starts an agent on a webhook request. With T3 Code: a scheduled task in this repo's project with a webhook trigger (T3 Connect gives it a public URL), one new thread per request, and this prompt:
+
+   ```
+   Build the slice "{{body.sliceName}}" (sliceId {{body.sliceId}}, sheet {{body.sheetId}}) of the EventModeler model {{body.modelId}} into this repo, following the eventmodeling-building-a-slice skill. Merge: {{body.merge}}. When you claim it, pass by: "<this machine>". You are in the repo's main checkout: give the slice its own worktree.
+   ```
+
+   Sign the requests: give the task a secret, header `X-Eventmodeler-Signature`, prefix `sha256=`, hex encoding.
+2. **The switch.** The model's owner opens Menu → Auto-build on the board, pastes the webhook URL and the same secret, sets how many slices build at once and whether pull requests merge on their own once green, and turns it on.
+
+The request body is JSON: `event` (`slice.planned`), `modelId`, `modelName`, `sheetId`, `sheetName`, `sliceId`, `sliceName`, `merge` (`manual` or `auto`), `attempt` (1 for the first send) and `boardUrl`. A slice counts against the limit from its webhook until its pull request opens. A second webhook for a slice someone already claimed is harmless: `claim_slice` refuses it.
 
 ## Reply
 

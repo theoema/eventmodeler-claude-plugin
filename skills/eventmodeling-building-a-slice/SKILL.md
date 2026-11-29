@@ -7,7 +7,7 @@ description: "Build one planned slice of an EventModeler model into the app repo
 
 You turn one slice of the model into code in the app repo, on its own branch, and hand it back as a pull request. The model is the source of truth and stays live: you read the slice from EventModeler, never from a synced copy of the board, and nothing about the board is committed.
 
-You were given a model and a slice (a name, column letter or sliceId, and its sheet). The repo's `.eventmodeler/build.json`, if there is one, names the model and the settings below.
+You were given a model and a slice (a name, column letter or sliceId, and its sheet), by a person, by `eventmodeling-building-slices`, or by the model's auto-build webhook (its body carries `modelId`, `sheetId`, `sliceId`, `sliceName` and `merge`). The repo's `.eventmodeler/build.json`, if there is one, names the model and the settings below. **A setting your task gives (such as `Merge: auto` from the auto-build switch) wins over `build.json`.**
 
 ## Settings
 
@@ -19,6 +19,7 @@ Read `.eventmodeler/build.json` from the repo root. Missing keys take these defa
 | `base` | the repo's default branch | Branch to start from and open the PR against. |
 | `isolation` | `worktree` | `worktree`: build in a fresh git worktree of `base` and remove it when done. `none`: build in the checkout you are in (your harness already gave you an isolated one). |
 | `landing` | `pr` | `pr`: one branch and pull request per slice. `main`: commit straight onto `base` (no PR). |
+| `merge` | `manual` | With `landing: pr`. `manual`: a person merges the PR. `auto`: merge it as soon as its checks pass (Step 7). Your task's `Merge:` wins over this. |
 
 ## Step 1 — Claim
 
@@ -28,7 +29,7 @@ If it fails with INVALID_STATE, the slice is not yours to build: someone else ha
 
 ## Step 2 — Isolate
 
-With `isolation: worktree`, create a git worktree of `base` on a new branch named after the slice (for example `slice/<context>-<slice>`, lower-case, hyphens) outside the repo's working tree, and do everything below in it. Install the repo's dependencies there as its README or AGENTS.md says. With `isolation: none`, create the branch in the checkout you are in.
+If your harness already started you in a worktree or copy of your own (not the repo's main checkout), build there: fetch, start your branch from the latest `base`, and skip the rest of this step. Otherwise, with `isolation: worktree`, create a git worktree of `base` on a new branch named after the slice (for example `slice/<context>-<slice>`, lower-case, hyphens) outside the repo's working tree, and do everything below in it. Install the repo's dependencies there as its README or AGENTS.md says. With `isolation: none`, create the branch in the checkout you are in.
 
 ## Step 3 — Write the spec where the kit reads it
 
@@ -75,7 +76,8 @@ Run the checks the kit or the repo names: typecheck, then this slice's specs. A 
 
 ## Step 7 — Land
 
-- **`landing: pr`:** commit with `feat: <Slice Name>` (plus any learning files), push the branch, and open a pull request against `base`. Title it after the slice. In the description: the slice and its sheet, the assumptions you made, and one line per scenario the specs cover. Then `report_build` with `pr` (its URL). The slice stays in-progress until the PR is merged; whoever merges it sets it done.
+- **`landing: pr`:** first bring your branch up to date with the latest `base` (fetch, then rebase or merge; another slice may have landed while you built), resolve any conflict keeping both, and rerun the checks. Commit with `feat: <Slice Name>` (plus any learning files), push the branch, and open a pull request against `base`. Title it after the slice. In the description: the slice and its sheet, the assumptions you made, and one line per scenario the specs cover. Then `report_build` with `pr` (its URL). The slice stays in-progress until the PR is merged; whoever merges it sets it done.
+  - **`merge: auto`:** merge the PR once its checks pass. A repository with no checks on the PR: merge it now. One with checks: turn on auto-merge for it (on GitHub `gh pr merge --auto`), and if your harness can wait for the merge (T3 Code: watch the pull request until it merges), set the slice done with `report_build` when it has merged. A PR that can't merge (a conflict, a failing check) is yours to fix as in Step 8, then it merges.
 - **`landing: main`:** rebase onto the latest `base`, commit `feat: <Slice Name>` onto it and push, then `report_build` with `status: done`.
 
 If pushing or opening the PR fails for a reason you can't fix (no access, no remote), leave the commit on the branch, `report_build` with `status: blocked`, and `create_pin` saying where the branch is.
