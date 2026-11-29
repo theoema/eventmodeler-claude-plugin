@@ -17,6 +17,7 @@ Read `.eventmodeler/build.json` from the repo root. Missing keys take these defa
 |---|---|---|
 | `modelId` | from your task | The model to build from. |
 | `base` | the repo's default branch | Branch to start from and open the PR against. |
+| `appDir` | the repo root | Where the app the slices build into lives, in a monorepo (`services/main`). The kit's `.build-kit/`, its paths (`src/slices/…`) and its commands (typecheck, specs, migrations) are relative to it: run them from there. |
 | `isolation` | `worktree` | `worktree`: build in a fresh git worktree of `base` and remove it when done. `none`: build in the checkout you are in (your harness already gave you an isolated one). |
 | `landing` | `pr` | `pr`: one branch and pull request per slice. `main`: commit straight onto `base` (no PR). |
 | `merge` | `manual` | With `landing: pr`. `manual`: a person merges the PR. `auto`: merge it as soon as its checks pass (Step 7). Your task's `Merge:` wins over this. |
@@ -33,7 +34,7 @@ If your harness already started you in a worktree or copy of your own (not the r
 
 ## Step 3 — Write the spec where the kit reads it
 
-Write `spec` as JSON to `path`, relative to the checkout (`.build-kit/.slices/<context>/<slice>/slice.json`). This file is a hand-off to the kit for this build only: make sure `.build-kit/.slices/` is in `.gitignore`, and never commit it. To read it again later in the build, call `get_slice_spec`; do not fetch other slices into files.
+Write `spec` as JSON to `path`, relative to the app (`appDir`, else the checkout root): `.build-kit/.slices/<context>/<slice>/slice.json`. This file is a hand-off to the kit for this build only: make sure `.build-kit/.slices/` is in `.gitignore`, and never commit it. To read it again later in the build, call `get_slice_spec`; do not fetch other slices into files.
 
 The model has more than this slice. When the slice reads events or read models built elsewhere, the code that exists for them is in the repo; for anything not built yet, `get_slice_view`, `find_references` and `trace_field` answer from the model.
 
@@ -45,7 +46,7 @@ The model has more than this slice. When the slice reads events or read models b
 
 ## Step 5 — Implement
 
-If the repo has a build kit (`.build-kit/CLAUDE.md`, and build skills such as `build-state-change`, `build-state-view` and `build-automation` in its skills folder), read `.build-kit/CLAUDE.md`, then use the kit's skill for the spec's `sliceType`:
+If the app has a build kit (`.build-kit/CLAUDE.md` in `appDir`, and build skills such as `build-state-change`, `build-state-view` and `build-automation` in its skills folder), read `.build-kit/CLAUDE.md`, then use the kit's skill for the spec's `sliceType`:
 
 | `sliceType` | Kit skill |
 |---|---|

@@ -20,6 +20,7 @@ Write it at the repo root and commit it. Every key but `modelId` is optional; as
   "modelId": "<model id>",
   "sheets": ["Accounts", "Checkout"],
   "base": "main",
+  "appDir": "services/main",
   "concurrency": 3,
   "isolation": "worktree",
   "landing": "pr",
@@ -31,6 +32,7 @@ Write it at the repo root and commit it. Every key but `modelId` is optional; as
 |---|---|---|
 | `sheets` | every sheet | Sheet names to build from. |
 | `base` | the default branch | Branch builds start from and PRs target. |
+| `appDir` | the repo root | In a monorepo, the folder the slices build into; the kit's starter and `.build-kit/` go there, its build skills in the repo's skills folder. |
 | `concurrency` | 3 | Slices built at once; 1 is one after another. |
 | `isolation` | `worktree` | `worktree`: each build in its own git worktree, removed afterwards. `none`: the harness gives each builder its own checkout already. |
 | `landing` | `pr` | `pr`: a branch and pull request per slice. `main`: commit each slice onto `base`. |
