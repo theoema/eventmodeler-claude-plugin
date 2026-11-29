@@ -32,6 +32,7 @@ Every tool except `list_models` takes `modelId` (from `list_models`). Tools that
 | Show the user part of the board, or what changed | `show_elements` |
 | Screen mockup | `place_element` with `design`, or `set_screen_design` |
 | Call out part of a screen | `marks` on `place_element` / `set_screen_design` |
+| Build a planned slice into code | `claim_slice`, `get_slice_spec`, `report_build`; see `eventmodeling-building-a-slice` |
 
 Lane kinds and what each accepts (strict; a wrong element is refused with `LANE_MISMATCH`):
 
@@ -215,6 +216,10 @@ People and other agents edit the same model live.
 - `claim_pin` answers with `alsoInProgress`: the other pins agents are working on, and their sheets. Stay off those sheets where you can. Never delete an original that another sheet copies from without asking (`create_pin` or `reply_pin`): its copies go with it.
 - Before re-adding something that isn't there, read `get_history` for that sheet: a person may have removed it on purpose. Ask rather than restore it.
 - A pin region with `sheetDeleted` points at a sheet that is gone. Read `get_history`, and ask the human if the note no longer makes sense. `delete_sheet` lists the pins it leaves without any sheet in `orphanedPins`: close them with `complete_pin` (moot, and why) or re-pin them on the replacement, in the same turn.
+
+## Building
+
+A planned slice is built into an app repo by an agent working there, not here: `claim_slice` takes it (planned → in-progress, refused if anyone else has it) and returns the slice as build kits read it; `get_slice_spec` reads it again and says whether the model changed since the claim (`changedSinceClaim`); `report_build` records the pull request, or sets it done, blocked, or back to planned. The views show each slice's `build` record. Modeling never sets in-progress by hand on a slice someone is building. The procedure is `eventmodeling-building-a-slice`.
 
 ## Batching
 
